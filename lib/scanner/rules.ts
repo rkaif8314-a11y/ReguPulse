@@ -17,7 +17,7 @@ export interface ComplianceRule {
   title: string;
   legal_reference: string;
   points_deducted: number;
-  evaluate: (ctx: RuleContext) => { passed: boolean; description: string; affected_snippets: string[] };
+  evaluate: (ctx: RuleContext) => { passed: boolean; description: string; affected_snippets: string[]; not_applicable?: boolean; not_assessed?: boolean };
 }
 
 function snippet($: CheerioAPI, el: Parameters<CheerioAPI>[0]): string {
@@ -75,6 +75,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($("img").length === 0) return { passed: true, not_applicable: true, description: "No image elements were present in the fetched HTML page.", affected_snippets: [] };
       $("img").each((_, el) => {
         const hasAlt = $(el).attr("alt") !== undefined;
         const ariaHidden = $(el).attr("aria-hidden") === "true";
@@ -102,6 +103,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($("input, select, textarea").length === 0) return { passed: true, not_applicable: true, description: "No form controls were present in the fetched HTML page.", affected_snippets: [] };
       $("input, select, textarea").each((_, el) => {
         const tag = el.tagName.toLowerCase();
         const type = ($(el).attr("type") || "text").toLowerCase();
@@ -133,6 +135,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($("button, a[href]").length === 0) return { passed: true, not_applicable: true, description: "No buttons or links were present in the fetched HTML page.", affected_snippets: [] };
       $("button, a[href]").each((_, el) => {
         const text = $(el).text().trim();
         const aria = ($(el).attr("aria-label") || $(el).attr("aria-labelledby") || $(el).attr("title") || "").trim();
@@ -216,6 +219,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($("iframe").length === 0) return { passed: true, not_applicable: true, description: "No iframe elements were present in the fetched HTML page.", affected_snippets: [] };
       $("iframe").each((_, el) => {
         const title = ($(el).attr("title") || "").trim();
         const ariaHidden = $(el).attr("aria-hidden") === "true";
@@ -315,6 +319,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($("table").length === 0) return { passed: true, not_applicable: true, description: "No data tables were present in the fetched HTML page.", affected_snippets: [] };
       $("table").each((_, el) => {
         const role = $(el).attr("role");
         if (role === "presentation" || role === "none") return;
@@ -466,10 +471,10 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     points_deducted: 20,
     evaluate: ({ $, detectedTech }) => {
       if (detectedTech.analytics.length === 0) {
-        return { passed: true, description: "", affected_snippets: [] };
+        return { passed: true, not_assessed: true, description: "No supported tracker signature was visible in the initial HTML. Trackers may be injected after JavaScript runs, after consent choices, or by later network requests, so their absence cannot be confirmed from this snapshot.", affected_snippets: [] };
       }
       if (detectedTech.consent_platforms.length > 0) {
-        return { passed: true, description: "", affected_snippets: [] };
+        return { passed: true, not_assessed: true, description: `A consent-platform signature (${detectedTech.consent_platforms.join(", ")}) was detected, but this static scan cannot verify that trackers are blocked before consent or that consent choices are respected.`, affected_snippets: [`Detected tracker signatures: ${detectedTech.analytics.join(", ")}`] };
       }
       const snippets: string[] = [];
       $("script[src], script").each((_, el) => {
@@ -492,7 +497,9 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     title: "Missing Terms of Service Link",
     legal_reference: "EU Digital Services Act Art. 14 / Consumer Law",
     points_deducted: 10,
-    evaluate: ({ $ }) => {
+    evaluate: ({ $, visibleText }) => {
+      const hasServiceOrCommercialFlow = /\\b(sign in|log in|create account|register|pricing|subscribe|subscription|checkout|buy now|billing|plans?)\\b/i.test(visibleText);
+      if (!hasServiceOrCommercialFlow) return { passed: true, not_applicable: true, description: "No account, subscription or purchase flow was detected in the fetched page text, so this terms-link rule was not applied.", affected_snippets: [] };
       let found = false;
       $("a[href]").each((_, el) => {
         const combined = `${$(el).text()} ${$(el).attr("href") || ""}`.toLowerCase();
@@ -519,7 +526,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
       const hasCommercial = /\b(pricing|subscribe|subscription|checkout|buy now|plan|billing|per month|\/mo)\b/i.test(
         visibleText
       );
-      if (!hasCommercial) return { passed: true, description: "", affected_snippets: [] };
+      if (!hasCommercial) return { passed: true, not_applicable: true, description: "No pricing, checkout, subscription or other commercial purchase flow was detected on this page.", affected_snippets: [] };
       let hasRefundOrCancel = /\b(refund|cancellation|cancel anytime|money-back|return policy)\b/i.test(visibleText);
       $("a[href]").each((_, el) => {
         const combined = `${$(el).text()} ${$(el).attr("href") || ""}`.toLowerCase();
@@ -541,7 +548,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     legal_reference: "GDPR Art. 32 / Browser Mixed-Content Security",
     points_deducted: 8,
     evaluate: ({ $, url }) => {
-      if (url.protocol !== "https:") return { passed: true, description: "", affected_snippets: [] };
+      if (url.protocol !== "https:") return { passed: true, not_applicable: true, description: "Mixed-content checks apply to HTTPS documents. The HTTP transport issue is assessed separately.", affected_snippets: [] };
       const bad: string[] = [];
       let count = 0;
       $("script[src^='http://'], img[src^='http://'], link[href^='http://'], iframe[src^='http://']").each((_, el) => {
@@ -566,6 +573,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $, url }) => {
       const bad: string[] = [];
       let count = 0;
+      if ($('a[target="_blank"]').length === 0) return { passed: true, not_applicable: true, description: 'No target="_blank" links were present in the fetched HTML page.', affected_snippets: [] };
       $('a[target="_blank"]').each((_, el) => {
         const href = $(el).attr("href") || "";
         if (href.startsWith("http") && !href.startsWith(url.origin)) {
@@ -633,7 +641,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     points_deducted: 5,
     evaluate: ({ headers }) => {
       const setCookie = headers["set-cookie"];
-      if (!setCookie) return { passed: true, description: "", affected_snippets: [] };
+      if (!setCookie) return { passed: true, not_assessed: true, description: "The initial page response did not issue a Set-Cookie header. Cookie attributes after consent, login or other interactions were not assessed.", affected_snippets: [] };
       const lower = setCookie.toLowerCase();
       const missing: string[] = [];
       if (!lower.includes("secure")) missing.push("Secure");
