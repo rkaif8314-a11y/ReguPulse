@@ -2,19 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-body { background-color: #f7f7f5; color: #111827; font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
-.tabular-nums { font-variant-numeric: tabular-nums; }
-::selection { background: #d8e8dd; color: #163d2b; }
+:root {
+  color-scheme: light;
+}
 
-@page { size: A4; margin: 14mm; }
+body {
+  background-color: #f5f4ef;
+  color: #141619;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: #d7e6dc;
+  color: #123828;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
 @media print {
-  html, body { background: #fff !important; color: #111827 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .no-print { display: none !important; }
-  .print-card { background: #fff !important; border-color: #d6d3d1 !important; color: #111827 !important; break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; }
-  main { max-width: none !important; padding: 0 !important; }
-  a { color: #111827 !important; text-decoration: none !important; }
-  pre { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-  h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
-  .border-b { border-color: #d6d3d1 !important; }
+  html,
+  body {
+    background: #fff !important;
+    color: #141619 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-card {
+    background: #fff !important;
+    border-color: #d6d3d1 !important;
+    color: #141619 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  a {
+    color: #141619 !important;
+    text-decoration: none !important;
+  }
+  pre {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .border-b {
+    border-color: #d6d3d1 !important;
+  }
 }

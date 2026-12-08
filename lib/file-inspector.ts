@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { randomUUID } from "node:crypto";
 import type { FileReviewFinding, FileReviewResult, RuleSeverity } from "@/lib/types";
+import { rewriteSourceFile } from "@/lib/code-rewriter";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(["html", "htm", "css", "js", "jsx", "ts", "tsx", "json", "md", "txt"]);
@@ -212,7 +213,19 @@ export function inspectUploadedFile(filename: string, source: string): FileRevie
   const summary = findings.length
     ? `${findings.length} finding(s) were identified. Review the evidence, apply the relevant suggestions and test the updated file before deployment.`
     : "No issues were identified by the available static checks. Manual review is still recommended.";
-  return { id: randomUUID(), filename, file_type: extension.toUpperCase(), score, findings, summary, created_at: new Date().toISOString() };
+  const rewrite = rewriteSourceFile(filename, source);
+  return {
+    id: randomUUID(),
+    filename,
+    file_type: extension.toUpperCase(),
+    score,
+    findings,
+    summary,
+    created_at: new Date().toISOString(),
+    rewritten_source: rewrite.rewritten_source,
+    changes_applied: rewrite.changes_applied,
+    patch: rewrite.patch,
+  };
 }
 
 export const MAX_UPLOAD_BYTES = MAX_FILE_BYTES;

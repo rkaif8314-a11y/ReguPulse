@@ -17,7 +17,13 @@ export interface ComplianceRule {
   title: string;
   legal_reference: string;
   points_deducted: number;
-  evaluate: (ctx: RuleContext) => { passed: boolean; description: string; affected_snippets: string[]; not_applicable?: boolean; not_assessed?: boolean };
+  evaluate: (ctx: RuleContext) => {
+    passed: boolean;
+    description: string;
+    affected_snippets: string[];
+    not_applicable?: boolean;
+    not_assessed?: boolean;
+  };
 }
 
 function snippet($: CheerioAPI, el: Parameters<CheerioAPI>[0]): string {
@@ -75,7 +81,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
-      if ($("img").length === 0) return { passed: true, not_applicable: true, description: "No image elements were present in the fetched HTML page.", affected_snippets: [] };
+      if ($("img").length === 0) return { passed: true, not_applicable: true, description: "No img elements were present in the fetched HTML page.", affected_snippets: [] };
       $("img").each((_, el) => {
         const hasAlt = $(el).attr("alt") !== undefined;
         const ariaHidden = $(el).attr("aria-hidden") === "true";
@@ -103,7 +109,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
-      if ($("input, select, textarea").length === 0) return { passed: true, not_applicable: true, description: "No form controls were present in the fetched HTML page.", affected_snippets: [] };
+      if ($("input, select, textarea").length === 0) return { passed: true, not_applicable: true, description: "No input, select, textarea elements were present in the fetched HTML page.", affected_snippets: [] };
       $("input, select, textarea").each((_, el) => {
         const tag = el.tagName.toLowerCase();
         const type = ($(el).attr("type") || "text").toLowerCase();
@@ -135,7 +141,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
-      if ($("button, a[href]").length === 0) return { passed: true, not_applicable: true, description: "No buttons or links were present in the fetched HTML page.", affected_snippets: [] };
+      if ($("button, a[href]").length === 0) return { passed: true, not_applicable: true, description: "No button, a[href] elements were present in the fetched HTML page.", affected_snippets: [] };
       $("button, a[href]").each((_, el) => {
         const text = $(el).text().trim();
         const aria = ($(el).attr("aria-label") || $(el).attr("aria-labelledby") || $(el).attr("title") || "").trim();
@@ -319,7 +325,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     evaluate: ({ $ }) => {
       const bad: string[] = [];
       let count = 0;
-      if ($("table").length === 0) return { passed: true, not_applicable: true, description: "No data tables were present in the fetched HTML page.", affected_snippets: [] };
+      if ($("table").length === 0) return { passed: true, not_applicable: true, description: "No table elements were present in the fetched HTML page.", affected_snippets: [] };
       $("table").each((_, el) => {
         const role = $(el).attr("role");
         if (role === "presentation" || role === "none") return;
@@ -498,7 +504,7 @@ export const COMPLIANCE_RULES: ComplianceRule[] = [
     legal_reference: "EU Digital Services Act Art. 14 / Consumer Law",
     points_deducted: 10,
     evaluate: ({ $, visibleText }) => {
-      const hasServiceOrCommercialFlow = /\\b(sign in|log in|create account|register|pricing|subscribe|subscription|checkout|buy now|billing|plans?)\\b/i.test(visibleText);
+      const hasServiceOrCommercialFlow = /\b(sign in|log in|create account|register|pricing|subscribe|subscription|checkout|buy now|billing|plans?)\b/i.test(visibleText);
       if (!hasServiceOrCommercialFlow) return { passed: true, not_applicable: true, description: "No account, subscription or purchase flow was detected in the fetched page text, so this terms-link rule was not applied.", affected_snippets: [] };
       let found = false;
       $("a[href]").each((_, el) => {

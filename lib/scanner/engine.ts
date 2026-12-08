@@ -6,6 +6,7 @@ import type { ComplianceIssue, DetectedTech, PassedCheck, ScanResult } from "@/l
 import { computeRiskLevel } from "@/lib/utils";
 import { COMPLIANCE_RULES } from "./rules";
 import { getRuleGuidance } from "./guidance";
+import { enrichIssuesWithRemediation } from "./scoring";
 import { resolveSafeUrl, SSRFError, type SafeAddress, type SafeTarget } from "./ssrf-guard";
 
 const MAX_REDIRECTS = 3;
@@ -198,6 +199,7 @@ export async function scanWebsite(rawUrl: string): Promise<ScanResult> {
   const overallScore = Math.round(pillarScores.ACCESSIBILITY * 0.35 + pillarScores.PRIVACY * 0.25 + pillarScores.SECURITY * 0.20 + pillarScores.GENERAL * 0.20);
   const severityRank: Record<ComplianceIssue["severity"], number> = { CRITICAL: 4, HIGH: 3, MODERATE: 2, LOW: 1 };
   issues.sort((a, b) => severityRank[b.severity] - severityRank[a.severity]);
+  const { enriched, summary } = enrichIssuesWithRemediation(issues, detectedTech);
 
   return {
     target_url: finalUrl.toString(),
@@ -209,7 +211,7 @@ export async function scanWebsite(rawUrl: string): Promise<ScanResult> {
     general_score: pillarScores.GENERAL,
     risk_level: computeRiskLevel(overallScore),
     detected_tech: detectedTech,
-    issues,
+    issues: enriched,
     passed_checks: passedChecks,
     not_applicable_checks: notApplicableChecks,
     not_assessed_checks: notAssessedChecks,
@@ -246,5 +248,6 @@ export async function scanWebsite(rawUrl: string): Promise<ScanResult> {
     total_rules_available: COMPLIANCE_RULES.length,
     passed_rules_count: passedChecks.length,
     created_at: new Date().toISOString(),
+    remediation_summary: summary,
   };
 }

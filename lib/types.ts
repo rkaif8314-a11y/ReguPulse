@@ -17,7 +17,10 @@ export interface ComplianceIssue {
   verification_steps: string[];
   estimated_minutes?: number;
   business_impact?: string;
-  stack_patch?: { label: string; code: string } | null;
+  stack_patch?: {
+    label: string;
+    code: string;
+  } | null;
 }
 
 export interface DetectedTech {
@@ -60,6 +63,13 @@ export interface ScanCoverage {
   warnings: string[];
 }
 
+export interface RemediationSummary {
+  total_estimated_minutes: number;
+  quick_wins_count: number;
+  top_priority_rules: string[];
+  frameworks_covered: string[];
+}
+
 export interface ScanResult {
   target_url: string;
   normalized_domain: string;
@@ -75,14 +85,15 @@ export interface ScanResult {
   not_applicable_checks?: PassedCheck[];
   not_assessed_checks?: PassedCheck[];
   scan_coverage?: ScanCoverage;
-  /** Snapshot score is provisional; the engine does not render or crawl the complete site. */
+  /** A provisional snapshot score, not a whole-domain quality guarantee. */
   score_is_provisional?: true;
   scan_duration_ms: number;
-  /** Number of rules actually assessed, excluding not-applicable / not-assessed rules. */
+  /** Rules with sufficient evidence to assess; excludes N/A and Not assessed. */
   total_rules_checked: number;
   total_rules_available?: number;
   passed_rules_count: number;
   created_at: string;
+  remediation_summary?: RemediationSummary;
 }
 
 export interface GuestWorkspaceDoc {
@@ -136,4 +147,7 @@ export interface FileReviewResult {
   findings: FileReviewFinding[];
   summary: string;
   created_at: string;
+  rewritten_source?: string;
+  changes_applied?: string[];
+  patch?: string;
 }
