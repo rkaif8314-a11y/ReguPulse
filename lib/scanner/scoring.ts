@@ -5,51 +5,60 @@ interface RuleMeta {
   impact: string;
 }
 
+/**
+ * Human-reviewable remediation estimates for the 30 rules in rules.ts.
+ * These are planning estimates, not guarantees or measured repair times.
+ */
 const RULE_META: Record<string, RuleMeta> = {
-  "ACC-01": { minutes: 2, impact: "Screen readers & global language indexing" },
-  "ACC-02": { minutes: 10, impact: "Accessibility compliance & image search traffic" },
-  "ACC-03": { minutes: 15, impact: "Lead-form & checkout completion rates" },
-  "ACC-04": { minutes: 10, impact: "Keyboard & assistive navigation" },
-  "ACC-05": { minutes: 15, impact: "Document structure & SEO clarity" },
-  "ACC-06": { minutes: 20, impact: "Landmark navigation & semantic layout" },
-  "ACC-07": { minutes: 5, impact: "Embedded widget & video accessibility" },
-  "ACC-08": { minutes: 2, impact: "Mobile readability & zoom support" },
-  "ACC-09": { minutes: 5, impact: "Keyboard focus visibility" },
-  "ACC-10": { minutes: 10, impact: "Interactive element semantics" },
-  "ACC-11": { minutes: 10, impact: "Descriptive link clarity" },
-  "ACC-12": { minutes: 10, impact: "Skip-navigation efficiency" },
-  "ACC-13": { minutes: 15, impact: "Table & data comprehension" },
-  "ACC-14": { minutes: 10, impact: "Media & motion control" },
-  "PRIV-01": { minutes: 20, impact: "DPDP / GDPR / CCPA legal readiness" },
-  "PRIV-02": { minutes: 25, impact: "Cookie consent & ad-tracker compliance" },
-  "PRIV-03": { minutes: 15, impact: "Customer trust & terms transparency" },
-  "PRIV-04": { minutes: 10, impact: "Buyer confidence & refund clarity" },
-  "PRIV-05": { minutes: 5, impact: "Business legitimacy & user inquiries" },
-  "SEC-01": { minutes: 15, impact: "Browser trust warnings & data encryption" },
-  "SEC-02": { minutes: 10, impact: "Transport security (HSTS)" },
-  "SEC-03": { minutes: 25, impact: "XSS & script-injection defense (CSP)" },
-  "SEC-04": { minutes: 5, impact: "MIME-sniffing & clickjacking protection" },
-  "SEC-05": { minutes: 10, impact: "Mixed-content warning elimination" },
-  "SEC-06": { minutes: 5, impact: "External link tabnabbing protection" },
-  "GEN-01": { minutes: 5, impact: "Search snippet click-through rate" },
-  "GEN-02": { minutes: 5, impact: "Search engine summary & previews" },
-  "GEN-03": { minutes: 5, impact: "Duplicate-URL canonicalization" },
-  "GEN-04": { minutes: 10, impact: "Social sharing & link preview cards" },
-  "GEN-05": { minutes: 5, impact: "Brand favicon & structured identity" },
+  "ACC-01": { minutes: 2, impact: "Screen-reader language and indexing clarity" },
+  "ACC-02": { minutes: 10, impact: "Image alternatives and assistive context" },
+  "ACC-03": { minutes: 15, impact: "Form completion and accessible controls" },
+  "ACC-04": { minutes: 10, impact: "Accessible names for buttons and links" },
+  "ACC-05": { minutes: 15, impact: "Heading structure and document navigation" },
+  "ACC-06": { minutes: 20, impact: "Landmark navigation and semantic page layout" },
+  "ACC-07": { minutes: 5, impact: "Embedded widget and frame accessibility" },
+  "ACC-08": { minutes: 2, impact: "Mobile readability and user zoom" },
+  "ACC-09": { minutes: 10, impact: "Motion control and media usability" },
+  "ACC-10": { minutes: 10, impact: "Descriptive link purpose and navigation" },
+  "ACC-11": { minutes: 10, impact: "Table structure and data comprehension" },
+  "ACC-12": { minutes: 10, impact: "Predictable keyboard focus order" },
+  "ACC-13": { minutes: 5, impact: "Keyboard skip-navigation efficiency" },
+  "ACC-14": { minutes: 10, impact: "Reliable label and ARIA reference relationships" },
+  "PRV-01": { minutes: 15, impact: "HTTPS transport and browser trust" },
+  "PRV-02": { minutes: 20, impact: "Privacy transparency for visitors" },
+  "PRV-03": { minutes: 25, impact: "Tracker disclosure and consent controls" },
+  "PRV-04": { minutes: 15, impact: "Terms transparency for account and service flows" },
+  "PRV-05": { minutes: 10, impact: "Buyer confidence and cancellation clarity" },
+  "PRV-06": { minutes: 10, impact: "Secure loading of page assets" },
+  "PRV-07": { minutes: 5, impact: "Safer external-link navigation" },
+  "PRV-08": { minutes: 20, impact: "Baseline response-header protections" },
+  "PRV-09": { minutes: 5, impact: "Clear business and privacy contact route" },
+  "PRV-10": { minutes: 10, impact: "Safer session-cookie attributes" },
+  "GEN-01": { minutes: 5, impact: "Search snippets and browser-tab clarity" },
+  "GEN-02": { minutes: 5, impact: "Search summaries and page previews" },
+  "GEN-03": { minutes: 5, impact: "Canonical URL clarity and duplicate-page handling" },
+  "GEN-04": { minutes: 10, impact: "Social sharing and link-preview quality" },
+  "GEN-05": { minutes: 5, impact: "Brand favicon and browser identity" },
+  "GEN-06": { minutes: 10, impact: "Structured page identity for discovery systems" },
 };
 
-export function generateStackPatch(
-  ruleId: string,
-  tech: DetectedTech
-): { label: string; code: string } | null {
+function securityHeadersPatch(tech: DetectedTech) {
   const isNext = tech.cms_or_framework.some((item) => /next\.js/i.test(item));
   const isWordPress = tech.cms_or_framework.some((item) => /wordpress/i.test(item));
+  const headers = [
+    'Strict-Transport-Security: max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options: nosniff',
+    'X-Frame-Options: SAMEORIGIN',
+    'Referrer-Policy: strict-origin-when-cross-origin',
+    "Content-Security-Policy-Report-Only: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+  ];
 
-  if (ruleId === "SEC-02" || ruleId === "SEC-03" || ruleId === "SEC-04") {
-    if (isNext) {
-      return {
-        label: "Next.js (next.config.ts)",
-        code: `// Add inside nextConfig.headers() in next.config.ts
+  if (isNext) {
+    return {
+      label: "Next.js (next.config.ts)",
+      code: `// Merge into your existing nextConfig.headers() configuration.
+ // First confirm HTTPS is active and HTTP redirects to HTTPS before enabling HSTS.
+ // CSP is Report-Only initially so you can review violations without breaking the site.
 async headers() {
   return [{
     source: "/(.*)",
@@ -57,38 +66,55 @@ async headers() {
       { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
-      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Content-Security-Policy-Report-Only", value: "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" }
     ]
   }];
 }`,
-      };
-    }
-    if (isWordPress) {
-      return {
-        label: "Apache / WordPress (.htaccess)",
-        code: `# Add to .htaccess
+    };
+  }
+
+  if (isWordPress) {
+    return {
+      label: "Apache / WordPress (.htaccess)",
+      code: `# Add to .htaccess after confirming HTTPS is active and HTTP redirects to HTTPS.
+# CSP is Report-Only at first; review reports and add legitimate third-party origins before enforcement.
 <IfModule mod_headers.c>
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 </IfModule>`,
-      };
-    }
-    return {
-      label: "Static / Netlify / Vercel (_headers)",
-      code: `/*
+    };
+  }
+
+  return {
+    label: "Static host / Netlify / Vercel (_headers)",
+    code: `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
-  Referrer-Policy: strict-origin-when-cross-origin`,
-    };
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
+# Confirm HTTPS and redirects before using HSTS. Review CSP report-only violations and
+# add required script, image, font and API origins before enforcing a CSP.`,
+  };
+}
+
+export function generateStackPatch(
+  ruleId: string,
+  tech: DetectedTech
+): { label: string; code: string } | null {
+  if (["PRV-01", "PRV-08"].includes(ruleId)) {
+    return securityHeadersPatch(tech);
   }
 
   if (ruleId === "ACC-01") {
     return {
       label: "HTML root element",
-      code: `<html lang="en"> <!-- Use the primary ISO 639-1 language code of your page -->`,
+      code: `<html lang="en"> <!-- Replace "en" with the primary language code used by this page. -->`,
     };
   }
 
@@ -118,6 +144,7 @@ export function enrichIssuesWithRemediation(
       minutes: 10,
       impact: "Site quality and user trust",
     };
+
     return {
       ...issue,
       estimated_minutes: meta.minutes,
@@ -134,11 +161,13 @@ export function enrichIssuesWithRemediation(
     (item) => (item.estimated_minutes ?? 10) <= 10
   ).length;
 
+  // Transparent prioritisation: estimated score points recovered per fix minute.
+  // The engine's points_deducted already reflects the rule's configured severity.
   const top_priority_rules = [...enriched]
     .sort((a, b) => {
       const roiA = a.points_deducted / Math.max(1, a.estimated_minutes ?? 10);
       const roiB = b.points_deducted / Math.max(1, b.estimated_minutes ?? 10);
-      return roiB - roiA;
+      return roiB - roiA || a.rule_id.localeCompare(b.rule_id);
     })
     .slice(0, 3)
     .map((item) => item.rule_id);
@@ -150,10 +179,10 @@ export function enrichIssuesWithRemediation(
       quick_wins_count,
       top_priority_rules,
       frameworks_covered: [
-        "WCAG 2.2 AA",
-        "India DPDP / EU GDPR",
-        "OWASP Security Headers",
-        "Search & Social Metadata",
+        "WCAG 2.2-oriented structural checks",
+        "Privacy and consent signals",
+        "OWASP-aligned response-header practices",
+        "Search and social metadata",
       ],
     },
   };
