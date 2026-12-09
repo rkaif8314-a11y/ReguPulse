@@ -15,6 +15,12 @@ export interface ComplianceIssue {
   why_it_matters: string;
   recommendation: string;
   verification_steps: string[];
+  estimated_minutes?: number;
+  business_impact?: string;
+  stack_patch?: {
+    label: string;
+    code: string;
+  } | null;
 }
 
 export interface DetectedTech {
@@ -33,6 +39,35 @@ export interface PassedCheck {
   rule_id: string;
   pillar: CompliancePillar;
   title: string;
+  reason?: string;
+}
+
+export interface ScanCoverage {
+  checks_available: number;
+  checks_assessed: number;
+  checks_passed: number;
+  checks_with_findings: number;
+  checks_not_applicable: number;
+  checks_not_assessed: number;
+  coverage_percent: number;
+  page_count: number;
+  client_side_javascript_executed: false;
+  content_mode: "static_html_snapshot" | "script_heavy_html_snapshot";
+  confidence: "LIMITED" | "PARTIAL";
+  response_status: number;
+  response_content_type: string;
+  response_size_bytes: number;
+  script_count: number;
+  visible_text_characters: number;
+  scope_summary: string;
+  warnings: string[];
+}
+
+export interface RemediationSummary {
+  total_estimated_minutes: number;
+  quick_wins_count: number;
+  top_priority_rules: string[];
+  frameworks_covered: string[];
 }
 
 export interface ScanResult {
@@ -47,10 +82,18 @@ export interface ScanResult {
   detected_tech: DetectedTech;
   issues: ComplianceIssue[];
   passed_checks: PassedCheck[];
+  not_applicable_checks?: PassedCheck[];
+  not_assessed_checks?: PassedCheck[];
+  scan_coverage?: ScanCoverage;
+  /** A provisional snapshot score, not a whole-domain quality guarantee. */
+  score_is_provisional?: true;
   scan_duration_ms: number;
+  /** Rules with sufficient evidence to assess; excludes N/A and Not assessed. */
   total_rules_checked: number;
+  total_rules_available?: number;
   passed_rules_count: number;
   created_at: string;
+  remediation_summary?: RemediationSummary;
 }
 
 export interface GuestWorkspaceDoc {
@@ -104,4 +147,7 @@ export interface FileReviewResult {
   findings: FileReviewFinding[];
   summary: string;
   created_at: string;
+  rewritten_source?: string;
+  changes_applied?: string[];
+  patch?: string;
 }

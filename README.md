@@ -4,7 +4,9 @@ ReguPulse is a full-stack website review workbench for accessibility, privacy, s
 
 ## Product functionality
 
-- **30 website checks** across accessibility, privacy, security and general page quality.
+- **30 deterministic website checks** across accessibility, privacy signals, security and general page quality.
+- Every rule is classified as **Passed**, **Finding**, **Not applicable**, or **Not assessed**. Not-applicable and not-assessed rules are not counted as passes and are excluded from the scoring denominator.
+- Reports disclose evidence coverage and confidence. A clean result means no issue was detected by the rules that could be assessed; it is never proof that a whole website is error-free.
 - Detailed reports with an overall score, four pillar scores, severity, rule references, affected page snippets, why each finding matters, a recommended change and manual verification steps.
 - Report pages can be opened from the workspace, printed or saved as PDF through the browser print dialogue, and downloaded as JSON.
 - **Source-file inspector** for HTML, CSS, JavaScript, TypeScript, JSON, Markdown and TXT files up to 2 MB. It reports line-level evidence, recommendations, verification steps and suggested rewrites. This tool costs 5 credits.
@@ -58,9 +60,13 @@ The application does not contain real payment keys or plan IDs. Checkout remains
 
 Connect `rkaif8314-a11y/ReguPulse` as a Next.js project with the repository root as the root directory. Use `npm install` and `npm run build`. Add the Firebase Admin and Razorpay environment variables before turning on cloud credits and subscriptions. `vercel.json` configures a weekly review cron; add `CRON_SECRET` to production environment variables.
 
-## Important limitations
+## Scan scope, scoring and limitations
 
-- This is a static HTML/source and response-header review, not a full browser automation or authenticated application test. Client-rendered content, post-interaction requests and some runtime behaviour may not be visible.
-- A passing check is not a legal opinion, security audit, accessibility certification or guarantee of compliance.
+- A website scan inspects **one submitted public URL**, its initial HTML response (up to 2 MB) and selected HTTP response headers. It does not crawl every route or page on the domain.
+- The website engine does not execute client-side JavaScript, interact with controls, sign in, submit forms, or observe network requests after page load. JavaScript-heavy websites may therefore have content missing from the inspected snapshot; content-dependent rules are marked **Not assessed** when the fetched response looks like an application shell.
+- Rules that do not apply to the fetched page are labelled **Not applicable**. Rules for which the initial response does not provide enough evidence are labelled **Not assessed**. Neither category is counted as a pass; both are excluded from the score denominator.
+- A passing result means only that the specific automated rule did not detect an issue in the inspected response. It is not a statement that the website has no errors, is secure, or is legally compliant.
+- Bot-protection and verification interstitials are treated as inspection failures; ReguPulse does not generate a score from a challenge page. Large websites may serve different content by region, device, login state, consent state or cache, so the fetched response may differ from a normal visitor's experience.
+- A passing check is not legal advice, a penetration test, security audit, accessibility certification or guarantee of compliance. Manually verify material findings and test real user journeys.
 - Suggested file rewrites are deterministic templates; they do not overwrite the uploaded source. Review and test every suggestion before deploying it.
 - Guest workspaces are a launch-stage account model. Clearing browser cookies creates a new workspace. Authentication, account recovery and cross-device access can be added later.
