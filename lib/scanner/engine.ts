@@ -65,8 +65,9 @@ function requestPinned(target: SafeTarget): Promise<PageResponse> {
   });
 }
 
-async function fetchHtmlSafely(rawUrl: string): Promise<{ finalUrl: URL; html: string; headers: Record<string, string | string[] | undefined>; status: number }> {
+async function fetchHtmlSafely(rawUrl: string): Promise<{ requestedUrl: URL; finalUrl: URL; html: string; headers: Record<string, string | string[] | undefined>; status: number }> {
   let target = await resolveSafeUrl(rawUrl);
+  const requestedUrl = target.url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const response = await requestPinned(target);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -80,7 +81,7 @@ async function fetchHtmlSafely(rawUrl: string): Promise<{ finalUrl: URL; html: s
     if (response.status < 200 || response.status >= 300) throw new Error(`The website returned HTTP ${response.status}.`);
     const contentType = String(response.headers["content-type"] ?? "").toLowerCase();
     if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) throw new Error(`The address did not return an HTML page (${contentType || "unknown content type"}).`);
-    return { finalUrl: target.url, html: response.body, headers: response.headers, status: response.status };
+    return { requestedUrl, finalUrl: target.url, html: response.body, headers: response.headers, status: response.status };
   }
   throw new SSRFError("Redirect validation terminated unexpectedly.");
 }
@@ -129,6 +130,26 @@ const SCRIPT_RENDERED_RULES = new Set([
   "PRV-02", "PRV-03", "PRV-04", "PRV-05", "PRV-09",
 ]);
 
+function looksLikeAuthenticationWall(requestedUrl: URL, finalUrl: URL, html: string, visibleText: string): boolean {
+  const source = `${html} ${visibleText}`.toLowerCase();
+  const finalHost = finalUrl.hostname.toLowerCase();
+  const requestedHost = requestedUrl.hostname.toLowerCase();
+  const loginRoute = /\/(login|log-in|signin|sign-in|sso)(\/|$)/i.test(finalUrl.pathname);
+  const authMarkers = [
+    /log in to vercel|sign in to vercel/,
+    /next=%2fsso-api|sso-api\?/i,
+    /single sign-on|single sign on|sso login/i,
+    /<input[^>]+type=["']password["']/i,
+    /continue with (google|github|email)/i,
+  ];
+  const markerCount = authMarkers.filter((pattern) => pattern.test(source)).length;
+  const redirectedToDifferentHost = finalHost !== requestedHost;
+  // Do not audit a hosting-provider SSO page as if it were the submitted website.
+  if (redirectedToDifferentHost && (loginRoute || markerCount >= 1)) return true;
+  // Also reject a same-host login wall when it is clearly an access gate, not a public page.
+  return loginRoute && markerCount >= 2;
+}
+
 function looksLikeBotChallenge(html: string, visibleText: string): boolean {
   const source = `${html} ${visibleText}`.toLowerCase();
   const markers = [
@@ -145,12 +166,15 @@ function looksLikeBotChallenge(html: string, visibleText: string): boolean {
 
 export async function scanWebsite(rawUrl: string): Promise<ScanResult> {
   const startedAt = Date.now();
-  const { finalUrl, html, headers, status } = await fetchHtmlSafely(rawUrl);
+  const { requestedUrl, finalUrl, html, headers, status } = await fetchHtmlSafely(rawUrl);
   const $ = cheerio.load(html);
   const detectedTech = detectTechStack(html, headers);
   const textOnly = cheerio.load(html);
   textOnly("script, style, noscript").remove();
   const visibleText = textOnly("body").text().replace(/\s+/g, " ").trim();
+  if (looksLikeAuthenticationWall(requestedUrl, finalUrl, html, visibleText)) {
+    throw new Error(`The submitted URL redirected to an authentication or hosting-provider login page (${finalUrl.hostname}). ReguPulse did not audit that login page or generate a score. If this is your Vercel preview, disable Deployment Protection for the preview or use a publicly accessible production URL, then scan again.`);
+  }
   if (looksLikeBotChallenge(html, visibleText)) throw new Error("The website returned a bot-protection or verification page instead of its normal content. ReguPulse did not generate a score. Try again later or provide a page that is publicly accessible to automated inspection.");
   const scriptCount = $("script").length;
   const meaningfulContentNodes = $("main, article, h1, h2, p, nav, form, [role='main']").length;
