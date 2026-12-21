@@ -11,7 +11,7 @@ function safePath(path:string){
 function supported(path:string){
   const name=path.split("/").pop()?.toLowerCase()??path.toLowerCase();
   const ext=(name==="dockerfile"||name.startsWith("dockerfile."))?"dockerfile":name==="makefile"?"makefile":name.startsWith(".env")?"env":name.split(".").pop()??"";
-  return new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock","vue","svelte","astro","dart","kt","kts","swift","c","h","cpp","hpp","cs","ex","exs","scala","tf","hcl"]).has(ext);
+  return new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock","vue","svelte","astro","dart","kt","kts","swift","c","h","cpp","hpp","cs","ex","exs","scala","tf","hcl","mod","sum","gradle","csproj","props","targets"]).has(ext);
 }
 async function inflateRaw(data:Uint8Array){
   const stream=new Blob([data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength) as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("deflate-raw" as unknown as CompressionFormat));

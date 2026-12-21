@@ -58,8 +58,9 @@ export function FileReviewTool(){
         const archive=await readZipProject(selected[0]);projectFiles=archive.files;skipped=archive.skippedFiles;
       }else{
         const candidates=selected.filter(file=>isReviewablePath(file.webkitRelativePath||file.name));skipped=selected.length-candidates.length;
-        const readable:File[]=[];
-        for(const file of candidates){if(file.size>2*1024*1024){skipped++;continue;}readable.push(file);}
+        if(candidates.length>500)throw new Error("Select at most 500 supported source files at a time.");
+        const readable:File[]=[];let totalBytes=0;
+        for(const file of candidates){if(file.size>2*1024*1024){skipped++;continue;}totalBytes+=file.size;if(totalBytes>30*1024*1024)throw new Error("The selected project exceeds the 30 MB total source limit.");readable.push(file);}
         projectFiles=await Promise.all(readable.map(async file=>({path:file.webkitRelativePath||file.name,content:await file.text()})));
       }
       if(!projectFiles.length)throw new Error("No supported source or project files were found. Try a ZIP or select the project folder.");
@@ -92,7 +93,7 @@ export function FileReviewTool(){
       </div>
       <input ref={zipRef} type="file" accept=".zip,application/zip" className="hidden" onChange={event=>{if(event.target.files)void inspectSelection(event.target.files);event.currentTarget.value="";}}/>
       <input ref={folderRef} type="file" multiple className="hidden" onChange={event=>{if(event.target.files)void inspectSelection(event.target.files);event.currentTarget.value="";}}/>
-      <input ref={filesRef} type="file" multiple className="hidden" accept=".html,.htm,.css,.js,.jsx,.mjs,.cjs,.ts,.tsx,.json,.md,.mdx,.txt,.py,.java,.go,.rs,.php,.rb,.sh,.sql,.xml,.svg,.yaml,.yml,.toml,.ini,.conf,.env,.graphql,.gql" onChange={event=>{if(event.target.files)void inspectSelection(event.target.files);event.currentTarget.value="";}}/>
+      <input ref={filesRef} type="file" multiple className="hidden" accept=".html,.htm,.css,.js,.jsx,.mjs,.cjs,.ts,.tsx,.json,.md,.mdx,.txt,.py,.java,.go,.rs,.php,.rb,.sh,.sql,.xml,.svg,.yaml,.yml,.toml,.ini,.conf,.env,.graphql,.gql,.gradle,.mod,.sum,.tf,.hcl,.csproj,.props,.targets" onChange={event=>{if(event.target.files)void inspectSelection(event.target.files);event.currentTarget.value="";}}/>
       <div ref={element=>{if(element){element.ondragover=event=>{event.preventDefault();setDragging(true);};element.ondragleave=()=>setDragging(false);element.ondrop=event=>{event.preventDefault();setDragging(false);if(event.dataTransfer?.files)void inspectSelection(event.dataTransfer.files);};}}} className={"mt-3 flex min-h-24 items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-5 text-center transition "+(dragging?"border-emerald-700 bg-emerald-50":"border-stone-300 bg-white")}>
         {busy?<Loader2 className="h-5 w-5 animate-spin text-emerald-900"/>:<UploadCloud className="h-5 w-5 text-stone-500"/>}
         <div><p className="text-xs font-semibold text-slate-900">{busy?"Inspecting your project…":"Or drop a ZIP archive or source files here"}</p><p className="mt-1 text-[11px] text-stone-500">Up to 500 files · 2 MB per text file · 30 MB uncompressed project data</p></div>
