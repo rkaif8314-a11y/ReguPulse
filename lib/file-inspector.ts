@@ -1,7 +1,7 @@
 import type { FileReviewFinding, FileReviewResult, RuleSeverity } from "@/lib/types";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const SUPPORTED = new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql"]);
+const SUPPORTED = new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock"]);
 const SECRET_PATTERNS = [/(?:sk_live_|sk_test_)[A-Za-z0-9]{12,}/,/AKIA[0-9A-Z]{16}/,/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/AIza[0-9A-Za-z_-]{30,}/,/(?:api[_-]?key|client[_-]?secret|access[_-]?token)\s*[:=]\s*["']?[A-Za-z0-9_./+=-]{16,}/i];
 
 export interface ProjectReviewReport {
