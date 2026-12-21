@@ -9,12 +9,13 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded bg-slate-900 text-white"><ShieldCheck className="h-4 w-4" /></div>
           <span className="text-sm font-semibold tracking-tight text-slate-900">ReguPulse</span>
+          <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-900">Free forever</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
-          <Link href="/#coverage" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">Coverage</Link>
-          <Link href="/pricing" className="text-xs font-medium text-stone-600 hover:text-slate-900">Pricing</Link>
+          <Link href="/#coverage" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">What we check</Link>
+          <Link href="/#file-tool" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">Code inspector</Link>
           <Link href="/dashboard"><Button size="sm" variant="outline">Workspace</Button></Link>
-          <Link href="/#scanner"><Button size="sm">Run check</Button></Link>
+          <Link href="/#scanner"><Button size="sm">Run free scan</Button></Link>
         </nav>
       </div>
     </header>
