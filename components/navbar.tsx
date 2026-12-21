@@ -13,9 +13,9 @@ export function Navbar() {
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link href="/#coverage" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">What we check</Link>
-          <Link href="/#file-tool" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">Code inspector</Link>
+          <Link href="/#workbench" className="hidden text-xs font-medium text-stone-600 hover:text-slate-900 sm:inline-block">Review tools</Link>
           <Link href="/dashboard"><Button size="sm" variant="outline">Workspace</Button></Link>
-          <Link href="/#scanner"><Button size="sm">Run free scan</Button></Link>
+          <Link href="/#workbench"><Button size="sm">Start a review</Button></Link>
         </nav>
       </div>
     </header>
