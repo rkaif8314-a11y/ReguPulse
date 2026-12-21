@@ -10,11 +10,11 @@ function safePath(path:string){
 }
 function supported(path:string){
   const name=path.split("/").pop()?.toLowerCase()??path.toLowerCase();
-  const ext=name==="dockerfile"?"dockerfile":name==="makefile"?"makefile":name.startsWith(".env")?"env":name.split(".").pop()??"";
-  return new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock"]).has(ext);
+  const ext=(name==="dockerfile"||name.startsWith("dockerfile."))?"dockerfile":name==="makefile"?"makefile":name.startsWith(".env")?"env":name.split(".").pop()??"";
+  return new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock","vue","svelte","astro","dart","kt","kts","swift","c","h","cpp","hpp","cs","ex","exs","scala","tf","hcl"]).has(ext);
 }
 async function inflateRaw(data:Uint8Array){
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw" as unknown as CompressionFormat));
+  const stream=new Blob([data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength) as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("deflate-raw" as unknown as CompressionFormat));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 export async function readZipProject(file:File):Promise<{files:ProjectArchiveFile[];skippedFiles:number}>{
@@ -25,6 +25,7 @@ export async function readZipProject(file:File):Promise<{files:ProjectArchiveFil
   if(eocd<0)throw new Error("This ZIP archive is invalid or uses an unsupported ZIP format.");
   const entryCount=view.getUint16(eocd+10,true),centralOffset=view.getUint32(eocd+16,true);
   if(entryCount===0xffff||centralOffset===0xffffffff)throw new Error("ZIP64 archives are not supported yet. Upload a standard ZIP archive or choose the project folder.");
+  if(entryCount>5000)throw new Error("This ZIP archive contains too many directory entries.");
   const decoder=new TextDecoder("utf-8"),files:ProjectArchiveFile[]=[];let skippedFiles=0,totalUncompressed=0,cursor=centralOffset;
   for(let index=0;index<entryCount;index++){
     if(cursor+46>bytes.length||view.getUint32(cursor,true)!==0x02014b50)throw new Error("The ZIP central directory is damaged.");

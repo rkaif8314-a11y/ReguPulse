@@ -1,7 +1,7 @@
 import type { FileReviewFinding, FileReviewResult, RuleSeverity } from "@/lib/types";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const SUPPORTED = new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock"]);
+const SUPPORTED = new Set(["html","htm","css","js","jsx","mjs","cjs","ts","tsx","json","jsonc","md","mdx","txt","py","java","go","rs","php","rb","sh","bash","sql","xml","svg","yaml","yml","toml","ini","conf","env","dockerfile","makefile","gitignore","editorconfig","properties","graphql","gql","lock","vue","svelte","astro","dart","kt","kts","swift","c","h","cpp","hpp","cs","ex","exs","scala","tf","hcl"]);
 const SECRET_PATTERNS = [/(?:sk_live_|sk_test_)[A-Za-z0-9]{12,}/,/AKIA[0-9A-Z]{16}/,/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/AIza[0-9A-Za-z_-]{30,}/,/(?:api[_-]?key|client[_-]?secret|access[_-]?token)\s*[:=]\s*["']?[A-Za-z0-9_./+=-]{16,}/i];
 
 export interface ProjectReviewReport {
@@ -22,7 +22,7 @@ function makeId() { return globalThis.crypto?.randomUUID?.() ?? (Date.now().toSt
 function lineAt(source: string, offset: number) { return offset < 0 ? null : source.slice(0, offset).split("\n").length; }
 function extOf(path: string) {
   const name = path.split("/").pop()?.toLowerCase() ?? path.toLowerCase();
-  if (name === "dockerfile") return "dockerfile";
+  if (name === "dockerfile" || name.startsWith("dockerfile.")) return "dockerfile";
   if (name === "makefile") return "makefile";
   if (name === ".gitignore") return "gitignore";
   if (name === ".editorconfig") return "editorconfig";
@@ -74,7 +74,7 @@ function scanHtml(source: string, findings: FileReviewFinding[]) {
   if(/(google-analytics|googletagmanager|fbq\s*\(|hotjar|clarity\.ms|tiktok\.com)/i.test(source) && !/(cookie consent|cookie preferences|manage cookies|consent settings)/i.test(source)) add(findings,{category:"Privacy",severity:"MODERATE",title:"Tracking signature found without visible consent wording",line:null,evidence:"A recognised analytics or advertising script signature was found; the value is not proof of unlawful tracking.",why_it_matters:"Some tracking technologies may require a visitor choice before they are activated. A source-only check cannot determine the full consent behaviour.",recommendation:"Review tag loading and confirm non-essential tracking waits for the visitor's required consent choice.",verification_steps:["Open the deployed site in a private browser.","Inspect network requests before accepting optional cookies.","Reject optional tracking and confirm its requests remain blocked."],suggested_rewrite:"Connect non-essential tags to the site's consent flow and verify the network behaviour."});
 }
 function scanSource(source:string,extension:string,findings:FileReviewFinding[]) {
-  if(["html","htm","jsx","tsx","mdx","svg"].includes(extension) && /<(?:html|img|form|button|input|a)\b/i.test(source)) scanHtml(source,findings);
+  if(["html","htm","jsx","tsx","mdx","svg","vue","svelte","astro"].includes(extension) && /<(?:html|img|form|button|input|a)\b/i.test(source)) scanHtml(source,findings);
   const checks:Array<{re:RegExp;title:string;severity:RuleSeverity;detail:string;fix:string;category:FileReviewFinding["category"]}>=[];
   if(["js","jsx","mjs","cjs","ts","tsx"].includes(extension)) checks.push(
     {re:/\beval\s*\(/g,title:"Dynamic eval execution detected",severity:"HIGH",detail:"eval executes a string as code and can turn untrusted input into executable instructions.",fix:"Prefer structured parsing or an explicit function map. Avoid evaluating user-controlled strings.",category:"Security"},
