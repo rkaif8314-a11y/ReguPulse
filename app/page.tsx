@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, CheckCircle2, FileCode2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Activity, CheckCircle2, FileCode2, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { ReviewWorkbench } from "@/components/review-workbench";
 
