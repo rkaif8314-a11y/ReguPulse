@@ -52,7 +52,7 @@ function scanHtml(source: string, findings: FileReviewFinding[]) {
     const tag=match[0], type=attr(tag,"type").toLowerCase(), id=attr(tag,"id");
     if (["hidden","submit","button","reset"].includes(type)) continue;
     const escapedId=id.replace(/[.*+?^$\\{}()|[\]]/g,"\\$&");
-    const hasLabel=Boolean(attr(tag,"aria-label") || attr(tag,"aria-labelledby") || (id && new RegExp("<label\\\\b[^>]*\\\\bfor\\\\s*=\\\\s*[\\"']"+escapedId+"[\\"']","i").test(source)));
+    const hasLabel=Boolean(attr(tag,"aria-label") || attr(tag,"aria-labelledby") || (id && Array.from(source.matchAll(/<label\b[^>]*>/gi)).some(label => attr(label[0],"for") === id)));
     const before=source.slice(Math.max(0,(match.index ?? 0)-100),match.index ?? 0);
     if(hasLabel || /<label\b[^>]*>\s*$/i.test(before)) continue;
     add(findings,{category:"Accessibility",severity:"HIGH",title:"Form control may have no programmatic label",line:lineAt(source,match.index ?? -1),evidence:tag.slice(0,240),why_it_matters:"A form control without an accessible name can be difficult to understand and operate with screen readers or voice control.",recommendation:"Add a visible label connected with for/id, wrap the control in a label, or provide an appropriate accessible name.",verification_steps:["Locate the control in its form.","Add a meaningful label.","Confirm the name is exposed in the accessibility tree."],suggested_rewrite:'<label for="'+(id || "field-name")+'">Describe this field</label>\n'+tag});
