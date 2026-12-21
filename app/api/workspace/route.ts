@@ -14,6 +14,7 @@ export async function GET() {
     creditsEnabled: false,
     features: {
       websiteScans: "free",
+      wholeProjectInspection: "free",
       sourceFileInspection: "free",
       reports: "free",
       subscriptions: false,

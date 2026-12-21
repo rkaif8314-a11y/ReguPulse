@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminDb, isFirebaseConfigured } from "@/lib/firebase/admin";
 import { getGuestWorkspace } from "@/lib/firebase/guest";
-import { PRICING_PLANS } from "@/lib/pricing";
 import { assertSafeUrl, SSRFError } from "@/lib/scanner/ssrf-guard";
 import type { MonitoredSiteDoc } from "@/lib/types";
 import { slugifyDomain } from "@/lib/utils";
@@ -22,15 +21,13 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const workspace = await getGuestWorkspace();
-    if (!workspace.cloud || !workspace.workspace) return NextResponse.json({ error: "Configure Firebase Firestore to save monitored websites." }, { status: 503 });
+    if (!workspace.cloud) return NextResponse.json({ error: "Configure Firebase Firestore to save monitored websites." }, { status: 503 });
     const parsed = addSiteSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid website URL." }, { status: 400 });
     const safeUrl = await assertSafeUrl(parsed.data.url);
     const domain = safeUrl.hostname.replace(/^www\./, "").toLowerCase();
     const db = getAdminDb();
     const existing = await db.collection("monitored_sites").where("workspace_id", "==", workspace.workspaceId).get();
-    const allowance = PRICING_PLANS[workspace.workspace.plan_tier].maxMonitoredSites;
-    if (existing.size >= allowance) return NextResponse.json({ error: `Your ${workspace.workspace.plan_tier} plan allows ${allowance} monitored website(s). Upgrade to add more.` }, { status: 403 });
     if (existing.docs.some((doc) => doc.data().domain === domain)) return NextResponse.json({ error: `${domain} is already saved in this workspace.` }, { status: 409 });
     const now = new Date().toISOString();
     const ref = db.collection("monitored_sites").doc();
