@@ -15,7 +15,25 @@ function supported(path:string){
 }
 async function inflateRaw(data:Uint8Array){
   const stream=new Blob([data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength) as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("deflate-raw" as unknown as CompressionFormat));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader=stream.getReader();
+  const chunks:Uint8Array[]=[];
+  let total=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>MAX_SOURCE_FILE_BYTES){
+        await reader.cancel();
+        throw new Error("A ZIP entry expands beyond the 2 MB per-file safety limit.");
+      }
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock();}
+  const output=new Uint8Array(total);
+  let offset=0;
+  for(const chunk of chunks){output.set(chunk,offset);offset+=chunk.byteLength;}
+  return output;
 }
 export async function readZipProject(file:File):Promise<{files:ProjectArchiveFile[];skippedFiles:number}>{
   if(file.size>MAX_PROJECT_BYTES)throw new Error("ZIP archive exceeds the 30 MB compressed upload limit.");
